@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "assets:brand": "node scripts/gen-brand-assets.mjs",
     "images:webp": "node scripts/convert-png-to-webp.mjs",
     "check:data": "node scripts/check-data.mjs",
     "check:seo": "node scripts/check-seo.mjs",

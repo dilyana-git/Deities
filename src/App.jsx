@@ -695,10 +695,15 @@ export default function App() {
 
         {/* ── wordmark + invitation, floating on the void ──────────── */}
         <div className="atlas-brand" style={{ position:'absolute', top:20, left:22, zIndex:30, pointerEvents:'none' }}>
-          <div style={{ fontFamily:'Cinzel, serif', fontWeight:500, fontSize:19, letterSpacing:'.34em',
-            color:'#cdb88a', paddingLeft:'.34em' }}>THEOGONY</div>
-          <div style={{ fontFamily:'Cinzel, serif', fontSize:12, letterSpacing:'.22em', color:'#8a94a6',
-            textTransform:'uppercase', margin:'5px 0 0 .34em' }}>A Web of Becoming</div>
+          <div className="atlas-brand-heading">
+            <img className="atlas-brand-mark" src="/logo.svg" width="46" height="46" alt="" aria-hidden="true" />
+            <div>
+              <div style={{ fontFamily:'Cinzel, serif', fontWeight:500, fontSize:19, letterSpacing:'.34em',
+                color:'#cdb88a', paddingLeft:'.34em' }}>THEOGONY</div>
+              <div style={{ fontFamily:'Cinzel, serif', fontSize:12, letterSpacing:'.22em', color:'#8a94a6',
+                textTransform:'uppercase', margin:'5px 0 0 .34em' }}>A Web of Becoming</div>
+            </div>
+          </div>
           {/* the invitation — the one line that says what to do */}
           <button
             onClick={openStory}

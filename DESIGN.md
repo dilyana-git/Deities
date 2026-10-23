@@ -163,6 +163,12 @@ Rules:
 
 ## 6. Iconography & glyphs
 
+- **Theogony's logo** (`public/logo.svg`) is a celestial theta: an engraved oval
+  and crossbar for the Greek initial, a bright star, and two connected points
+  for the atlas's lineages. Keep the mark static and gold. Its background is
+  transparent in the header; browser icons use a dark ground for legibility
+  against light tabs. After changing the master SVG, run `npm run assets:brand`
+  to regenerate both icon sizes and the sharing-card mark.
 - **Stars are the primary glyph.** A node = blurred glow + gold selection halo + pale core + frameless portrait + label. Portraits are never cropped to a circle or ringed — they spread past the star and dissolve into the sky through a radial CSS mask, back-lit by the category-tinted core. Renown drives size and brightness (`prom = sqrt(degree)/sqrt(maxDegree)`; bigger, brighter = more connected).
 - **Zodiac symbols** (♈♉♊…) rendered as text glyphs, gold, `font-variant-emoji: text` (never the OS emoji rendering).
 - Controls use restrained line marks (`‹ ›`, `✕`) over filled icons.

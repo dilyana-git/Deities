@@ -15,6 +15,7 @@ Live at **https://deities.vercel.app**.
 ```bash
 npm install         # install dependencies
 npm run dev         # Vite dev server → http://localhost:5173
+npm run assets:brand # regenerate icons and sharing-card mark from public/logo.svg
 npm run check:data  # validate the dataset's cross-references
 npm run build       # production build → dist/  (runs the data check first)
 npm run preview     # serve the built output

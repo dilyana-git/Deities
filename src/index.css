@@ -51,6 +51,9 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: #262e3c; }
 
 /* ── Atlas sky SVG ─────────────────────────────────────────────────────────── */
+.atlas-brand-heading { display: flex; align-items: center; gap: 12px; }
+.atlas-brand-mark { display: block; width: 46px; height: 46px; flex: none; }
+
 .atlas-nav {
   position: absolute; top: 22px; right: 24px; z-index: 30;
   display: flex; gap: 22px; align-items: center;
