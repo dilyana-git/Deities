@@ -352,15 +352,6 @@ body {
 .node.tier-3 .node-label { opacity: 0; transition: opacity .4s; font-size: 13.5px; }
 #sky.zoomed-in .node.tier-3 .node-label { opacity: .76; }
 
-/* portrait soft fade — dissolves each portrait's edges into the sky so the
-   figure floats frameless over its star (no circular crop, no ring). A CSS
-   mask (not an SVG one) because it re-rasterizes at paint resolution and so
-   stays smooth at any zoom level. */
-.node image {
-  -webkit-mask-image: radial-gradient(closest-side, #000 55%, rgba(0,0,0,.55) 80%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 55%, rgba(0,0,0,.55) 80%, transparent 100%);
-}
-
 /* the primary's core is a pip, not a plate — a bright point ~0.2r wide with
    the gradient halo carrying its light outward, so the portrait floats in that
    light rather than sitting on a lit disc with a hard circular edge. The tight
@@ -1633,7 +1624,7 @@ body {
      plateau and a long even ramp keeps a smaller SHARE of the plate — 58%
      against the 64% of a harder edge — and the edge runs .9 → .1 over
      **27%** of the radius instead of 21%, which is most of the way to the
-     map's own `.node image` (36%, at a twentieth of the size). Share is the
+     map's own portrait mask (36%, at a twentieth of the size). Share is the
      wrong thing to optimise, though: against the bigger box it is 104,000
      px² of visible artwork at 1440x900 where the harder, smaller version
      was 59,000. More of the picture AND a softer edge — the box is what
@@ -1751,7 +1742,7 @@ body {
    nothing is what separates it from the grey halo `.gsr-hero-sink` exists to
    remove — that one had no falloff, no direction and the wrong colour.
    A drawn ring here would be the bezel this file argues against at the node
-   core, at the horizon and at the portrait mask: `.node image` is frameless
+   core, at the horizon and at the portrait mask: the map portrait is frameless
    and `.sel-halo` is a bloom rather than a stroke for exactly this reason.
    The lit side is the upper left, which is where every other orb in the app
    is lit from (`.gsr-orb`, and the old hero, are `circle at 36% 32%`). It

@@ -371,6 +371,16 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
     svg.attr('viewBox', `0 0 ${W} ${H}`).attr('preserveAspectRatio', 'xMidYMid meet')
 
     const defs = svg.append('defs')
+
+    // SVG image elements need an SVG mask to feather reliably in Safari.
+    const portraitFade = defs.append('radialGradient').attr('id', 'portrait-fade')
+    portraitFade.append('stop').attr('offset', '55%').attr('stop-color', '#fff')
+    portraitFade.append('stop').attr('offset', '80%').attr('stop-color', '#fff').attr('stop-opacity', 0.55)
+    portraitFade.append('stop').attr('offset', '100%').attr('stop-color', '#fff').attr('stop-opacity', 0)
+    defs.append('mask').attr('id', 'portrait-mask')
+      .attr('maskContentUnits', 'objectBoundingBox')
+      .append('rect').attr('width', 1).attr('height', 1).attr('fill', 'url(#portrait-fade)')
+
     /* color-interpolation-filters:sRGB — the default (linearRGB) forces a
        gamma round-trip on every pixel of every blur pass, ~2-3x the cost for
        no perceptible gain at these glow sizes. Set on every blur filter. */
@@ -834,7 +844,8 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
       .alpha(1).alphaDecay(0.028)
 
     /* ── links ──────────────────────────────────────────────────── */
-    const NEUTRAL_EDGE = 'oklch(0.45 0.005 270)'
+    // Use sRGB so D3 can interpolate the opening stroke to its resting color.
+    const NEUTRAL_EDGE = '#545559'
     const linkSel = linkLayer.selectAll('path').data(links).join('path')
       .attr('class', 'link')
       .attr('stroke', NEUTRAL_EDGE)
@@ -1101,9 +1112,7 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
       .attr('opacity', d => d.tier === 1 ? 1 : 0.92)
 
     /* head portrait — unframed. Drawn ~45% larger than the star and softened
-       into the sky by a CSS radial-gradient mask (`.node image` in index.css;
-       CSS masks re-rasterize at paint resolution, so the fade stays smooth at
-       any zoom — an SVG objectBoundingBox mask pixelates when zoomed). The
+       into the sky by a shared SVG radial-gradient mask. The
        figure floats over its category-tinted core like an apparition — no
        circular crop or ring competing with the artwork. The `href` is set
        later by the bounded portrait queue, and only when the node's tier or an
@@ -1125,6 +1134,7 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
       .attr('width',              d => radius(d) * 2 * IMG_SCALE)
       .attr('height',             d => radius(d) * 2 * IMG_SCALE)
       .attr('preserveAspectRatio','xMidYMid slice')
+      .attr('mask', 'url(#portrait-mask)')
       /* invisible until an exact manifest entry loads — this also suppresses a
          broken-image glyph if a generated file is damaged after manifesting */
       .attr('opacity', 0)
@@ -2060,7 +2070,7 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
     /* grow the clicked node above the field. Every sized piece of the glyph —
        glow, gold halo, core, portrait, label offset — is rescaled off one
        shared transition so they enlarge in lockstep. The portrait's soft-fade
-       CSS mask is sized in percentages, so it follows the image for free.
+       mask follows the image's bounding box.
        Physics radius is left alone, so the layout doesn't reflow. */
     let _grownId = null
     function sizeNode(id, grown) {
