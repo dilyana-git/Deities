@@ -307,6 +307,13 @@ body {
   text-transform: uppercase;
 }
 
+/* D3 owns the opening's fades. Retargeting a CSS transition on each D3
+   frame creates hundreds of competing transitions and delayed flashes. */
+#sky.igniting .node,
+#sky.igniting .node-label,
+#sky.igniting .link,
+#sky.igniting .cluster-label { transition: none; }
+
 /* Pause what is still a CSS animation when nothing can see it (a hidden tab, or
    a full-screen overlay). Keyed on `.paused` alone rather than `#sky.paused`:
    SkyGraph sets the class on BOTH of its svgs, and nothing else in the app uses

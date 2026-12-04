@@ -279,7 +279,7 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
        drift out of proportion with the star on one code path only. */
     const GLOW_R      = 1.5    // resting halo
     const GLOW_R_PEAK = 1.8    // hub-breath / hover swell
-    const GLOW_R_NOVA = 2.2    // transient burst on selection & ignition
+    const GLOW_R_NOVA = 2.2    // transient burst on selection
     /* the gold selection bloom. It was 1.45 as a hard disc under a 3.2px blur,
        which spread it a further ~10px; now that the falloff lives in the
        `#sel-bloom` gradient instead of a filter, the circle has to be wide
@@ -1613,7 +1613,7 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
        black; Chaos sparks first, then the Primordials, Titans, Olympians
        — each generation's nodes flare into existence with sparkle
        particles, edges trace glowing lines from parent to child. The
-       camera starts over-zoomed and eases out with gentle overshoot.
+       camera starts slightly closer and eases out without overshoot.
        Skippable on any interaction. */
 
     const CAT_WAVE = {
@@ -1631,7 +1631,8 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
     const WAVE_LABEL = ['', 'PRIMORDIALS', 'TITANS', 'OLYMPIANS', 'THE SEA & THE WILD', 'HEROES & MONSTERS']
     nodes.forEach(n => { n._wave = n.id === 'chaos' ? 0 : (CAT_WAVE[n.category] ?? 5) })
 
-    /* compute resting transform, then start 20% over-zoomed */
+    /* A small, monotonic camera settle keeps the opening calm on Retina
+       displays instead of sweeping the entire SVG through a 20% zoom. */
     const _xs = nodes.map(n => n.x), _ys = nodes.map(n => n.y)
     const _x0 = Math.min(..._xs), _x1 = Math.max(..._xs)
     const _y0 = Math.min(..._ys), _y1 = Math.max(..._ys)
@@ -1640,9 +1641,13 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
       ? Math.min((W - 72) / _bw, (H - 72) / _bh, 1.3) * BLEED_K
       : 1
     const _cx = _x0 + _bw / 2, _cy = _y0 + _bh / 2
-    const startK = restK * 1.20
+    const startK = restK * 1.06
     const restTx  = d3.zoomIdentity.translate(W / 2 - restK  * _cx + W * BLEED_DX, H / 2 - restK  * _cy + H * BLEED_DY).scale(restK)
     const startTx = d3.zoomIdentity.translate(W / 2 - startK * _cx + W * BLEED_DX, H / 2 - startK * _cy + H * BLEED_DY).scale(startK)
+
+    /* Each edge draws over its own length. A fixed 2000px dash left short
+       edges invisible for most of the transition, then flashed them on. */
+    linkSel.each(function (d) { d._ignitionLength = this.getTotalLength() })
 
     /* sparkle layer for ignition particles */
     const sparkLayer = floatXLayer.append('g').attr('class', 'sparks').attr('pointer-events', 'none')
@@ -1678,22 +1683,20 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
     let _runStart     = 0
     let _lastFocus    = 0
     let ignitionTimer = null
-    let dragHintTimer = null
 
     /* sparkle burst — spawn small gold circles that scatter outward */
     function spawnSparks(x, y, count, r) {
       if (_ignitionDone) return
       const sparks = d3.range(count).map(() => {
         const angle = Math.random() * Math.PI * 2
-        const dist  = (r + 4) + Math.random() * (r * 2.5 + 10)
+        const dist  = (r + 4) + Math.random() * (r * 0.6 + 6)
         return { sx: x, sy: y, ex: x + Math.cos(angle) * dist, ey: y + Math.sin(angle) * dist }
       })
       sparkLayer.selectAll(null).data(sparks).join('circle')
         .attr('cx', d => d.sx).attr('cy', d => d.sy)
         .attr('r', 1.0 + Math.random() * 0.8)
         .attr('fill', '#e8d5a0')
-        .attr('opacity', 0.85)
-        .attr('filter', 'url(#glow)')
+        .attr('opacity', 0.55)
         .transition('spark').duration(pace(500) + Math.random() * pace(300))
         .ease(d3.easeCubicOut)
         .attr('cx', d => d.ex).attr('cy', d => d.ey)
@@ -1705,7 +1708,7 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
     /* frame zero: starfield dim, everything else invisible. Also where a
        restart rewinds to, so it must undo any transition already in flight. */
     function armIgnition() {
-      svg.interrupt('ign').call(zoom.transform, startTx)
+      svg.classed('igniting', true).interrupt('ign').call(zoom.transform, startTx)
       bgLayer.interrupt('ign').attr('opacity', 0)
       domeLayer.interrupt('ign').attr('opacity', 0)
       limbLayer.interrupt('ign').attr('opacity', 0)
@@ -1725,8 +1728,8 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
       /* edges: hidden via dashoffset, golden during draw-in */
       linkSel.interrupt('ign')
         .attr('stroke', '#c9a84c')
-        .attr('stroke-dasharray', 2000)
-        .attr('stroke-dashoffset', 2000)
+        .attr('stroke-dasharray', d => d._ignitionLength)
+        .attr('stroke-dashoffset', d => d._ignitionLength)
         .attr('opacity', 0.22)
     }
 
@@ -1806,14 +1809,16 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
           .ease(d3.easeCubicOut)
           .attr('opacity', 1)
           .on('start', function () {
-            spawnSparks(d.x, d.y, isHub ? 8 : 4, radius(d))
+            /* Reserve the accent for landmarks. Hundreds of simultaneously
+               blurred SVG particles stall Chrome's Retina rasterizer. */
+            if (isHub) spawnSparks(d.x, d.y, 4, radius(d))
           })
 
         /* glow flare — all nodes get a brief brightness spike when born */
         d3.select(this).select('.glow')
           .transition('ign').duration(pace(200)).delay(delay)
-          .attr('opacity', isHub ? 0.4 : 0.2)
-          .attr('r', radius(d) * (isHub ? GLOW_R_NOVA : GLOW_R_PEAK))
+          .attr('opacity', isHub ? 0.28 : 0.14)
+          .attr('r', radius(d) * GLOW_R_PEAK)
           .transition('ign').duration(pace(1100)).ease(d3.easeCubicOut)
           .attr('opacity', 0.07 + d.prom * 0.14)
           .attr('r', radius(d) * GLOW_R)
@@ -1829,7 +1834,7 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
 
       /* phase 5: parallax settle — ease back from over-zoom to rest */
       svg.transition('ign').duration(pace(2200)).delay(pace(1200))
-        .ease(d3.easeBackOut.overshoot(0.3))
+        .ease(d3.easeCubicOut)
         .call(zoom.transform, restTx)
 
       bloom.transition('ign').duration(pace(2000)).delay(pace(1400))
@@ -1839,20 +1844,6 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
 
       /* natural completion */
       ignitionTimer = setTimeout(finishIgnition, IGNITION_MS)
-
-      /* drag hint — after entrance, gently nudge a hub node to suggest dragging */
-      dragHintTimer = setTimeout(() => {
-        const hub = nodes.slice().sort((a, b) => b.degree - a.degree)[0]
-        if (!hub) return
-        const g = gNode.filter(n => n.id === hub.id)
-        g.transition('drag-hint')
-          .duration(400).ease(d3.easeSinInOut)
-          .attr('transform', `translate(${hub.x + 8},${hub.y - 6})`)
-          .transition().duration(400).ease(d3.easeSinInOut)
-          .attr('transform', `translate(${hub.x - 5},${hub.y + 4})`)
-          .transition().duration(350).ease(d3.easeSinOut)
-          .attr('transform', `translate(${hub.x},${hub.y})`)
-      }, IGNITION_MS + pace(1200))
     }
 
     /* land everything on its resting state — the same values phase 5 arrives at
@@ -1882,6 +1873,7 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
       sparkLayer.selectAll('*').interrupt('spark').remove()
       genTitleLayer.selectAll('*').interrupt('ign').remove()
       svg.interrupt('ign').call(zoom.transform, restTx)
+      svg.classed('igniting', false)
 
       /* Marked here rather than at the start, so only a cosmogony the viewer
          actually reached the end of (or deliberately skipped past) counts as
@@ -1921,7 +1913,6 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
       if (!_running) return
       _running = false
       clearTimeout(ignitionTimer)
-      clearTimeout(dragHintTimer)
       if (_restarts >= MAX_RESTARTS) { finishIgnition(); return }
       _restarts++
       armIgnition()
@@ -2907,8 +2898,8 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
        one channel it holds back until `_ignitionDone` — see stepAmbient). */
     if (!document.hidden) startAmbientMotion()
 
-    if (cosmogonySeen()) {
-      /* Already watched this session: open on the finished sky. finishIgnition
+    if (reduced || cosmogonySeen()) {
+      /* Reduced motion or already watched: open on the finished sky. finishIgnition
          lands every layer on exactly the values phase 5 arrives at, and starts
          the ambient heartbeat on its way out — so from here the only motion is
          lineages painting themselves across the edges, now and then. */
@@ -2919,8 +2910,9 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
     }
 
     return () => {
+      _ignitionDone = true
+      _running = false
       clearTimeout(ignitionTimer)
-      clearTimeout(dragHintTimer)
       cancelFullPrefetch()
       clearTimeout(_meteorTimer)
       clearTimeout(_ambientTimer)
@@ -2930,8 +2922,11 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
       cancelAnimationFrame(state._traceRaf)
       document.removeEventListener('visibilitychange', handleVisibility)
       sim.stop()
-      svg.selectAll('*').remove()
-      bgSvg.selectAll('*').remove()
+      /* Removing DOM alone leaves D3's scheduled transitions running. React's
+         StrictMode remount otherwise runs a second, detached opening too. */
+      svg.interrupt().interrupt('ign').classed('igniting', false)
+      svg.selectAll('*').interrupt().interrupt('ign').interrupt('spark').remove()
+      bgSvg.selectAll('*').interrupt('ign').remove()
       apiRef.current = null
     }
   }, [])
