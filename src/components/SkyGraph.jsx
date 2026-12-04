@@ -368,7 +368,6 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
     /* ── svg scaffold ───────────────────────────────────────────── */
     const svg = d3.select(el)
     svg.selectAll('*').remove()
-    svg.attr('viewBox', `0 0 ${W} ${H}`).attr('preserveAspectRatio', 'xMidYMid meet')
 
     const defs = svg.append('defs')
 
@@ -2934,19 +2933,25 @@ const SkyGraph = forwardRef(function SkyGraph({ onSelect }, ref) {
   /* Two stacked SVGs, not one — see the layer split in the effect. The sky
      behind (stars, haze, limb) and the atlas in front (dome furniture, edges,
      stars-with-faces) are separate compositor layers, so a twinkle in one does
-     not re-rasterize the other. The backdrop takes no pointer events: every
+     not re-rasterize the other. Both share the same viewBox and aspect ratio
+     so the limb stays aligned with the web at every viewport size and zoom.
+     The backdrop takes no pointer events: every
      click, drag and wheel belongs to #sky, which is transparent over it. */
   return (
     <>
       <svg
         ref={bgEl}
         id="sky-bg"
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="xMidYMid meet"
         aria-hidden="true"
         style={{ position:'absolute', inset:0, width:'100%', height:'100%', pointerEvents:'none' }}
       />
       <svg
         ref={svgEl}
         id="sky"
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="xMidYMid meet"
         role="group"
         aria-label="Star map of Greek mythological figures — arrow keys move between stars, Enter opens one"
         style={{ position:'absolute', inset:0, width:'100%', height:'100%' }}
